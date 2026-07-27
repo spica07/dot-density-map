@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.basemaps.cartocdn.com https://unpkg.com; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>대한민국 인구 점 묘법 지도</title>
+<meta name="description" content="전국 주민등록인구를 점으로 뿌려 그린 점 묘법 지도 — 시도·시군구·읍면동 단위로 확대되고, 연령대별로 걸러 볼 수 있습니다.">
+<meta name="theme-color" content="#fcfcfb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icons/app-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/app-icon-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="인구 점지도">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-main">
+    <h1 class="app-title">대한민국 인구 점 묘법 지도</h1>
+    <p class="app-sub">점 하나하나가 사람입니다. 확대하면 시도 → 시군구 → 읍면동으로 점이 잘게 나뉩니다.</p>
+  </div>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="밝은/어두운 화면 바꾸기">
+    <span aria-hidden="true">◐</span>
+  </button>
+</header>
+
+<main class="layout">
+
+  <section class="map-pane">
+    <div id="map"></div>
+
+    <div class="legend" id="legend">
+      <div class="legend-row">
+        <span class="legend-swatch" aria-hidden="true"></span>
+        <span class="legend-unit" id="legendUnit">점 1개 = 5,000명</span>
+      </div>
+      <div class="legend-level" id="legendLevel">시도 단위</div>
+      <div class="legend-hint" id="legendHint">지도를 확대하면 더 잘게 나뉩니다</div>
+    </div>
+
+    <div class="map-status" id="mapStatus" hidden>읍면동 자료를 받는 중…</div>
+    <div class="map-tip" id="mapTip" hidden></div>
+  </section>
+
+  <aside class="side-pane">
+    <div class="stat-strip">
+      <div class="stat">
+        <span class="stat-value" id="statPop">—</span>
+        <span class="stat-label" id="statPopLabel">전국 인구</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="statDensity">—</span>
+        <span class="stat-label" id="statDensityLabel">인구밀도 (명/km²)</span>
+      </div>
+    </div>
+
+    <div class="age-filter">
+      <div class="age-label">연령대</div>
+      <div class="age-chips" id="ageChips" role="group" aria-label="연령대 필터"></div>
+    </div>
+
+    <div class="rank-head">
+      <button class="back-btn" id="backBtn" type="button" hidden>← 전국</button>
+      <h2 class="rank-title" id="rankTitle">시도별 인구</h2>
+      <span class="rank-count" id="rankCount"></span>
+    </div>
+
+    <ol class="rank-list" id="rankList"></ol>
+
+    <footer class="app-footer">
+      <p><strong>인구·연령</strong> 행정안전부 「주민등록 인구통계」 <span id="baseMonth"></span> 기준</p>
+      <p><strong>경계</strong> 통계청 행정동 경계(vuski/admdongkor) · <strong>수역</strong> OpenStreetMap</p>
+      <p class="footnote">점의 위치는 각 구역 안에 고르게 뿌린 것으로, 실제 거주지가 아닙니다. 점의 <em>개수</em>만 인구를 나타냅니다. 강·호수 위에는 점을 두지 않습니다.</p>
+    </footer>
+  </aside>
+
+</main>
+
+<div class="site-notice" role="note">
+  © 2026 대한민국 인구 점 묘법 지도 · 무단 복제를 금합니다. 본 사이트는 정보 공유 목적으로 제공됩니다.
+  통계·경계 자료의 권리는 행정안전부·통계청 등 해당 기관에 있습니다.
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+<script src="assets/js/data-core.js"></script>
+<script src="assets/js/data-water.js"></script>
+<script src="assets/js/dots.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/share-link.js"></script>
+</body>
+</html>

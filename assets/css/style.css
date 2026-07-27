@@ -1,0 +1,547 @@
+﻿/* 서울 인구 점 묘법 지도 */
+
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --plane: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --hairline: #e1e0d9;
+  --baseline: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  /* 지도 위 행정구역 경계선. 점 위에 그리되, 점보다 튀지 않는 중간 회색으로. */
+  --edge: #b3b1a8;
+  --edge-strong: #7d7b73;
+  /* 점·막대는 같은 값을 나타내므로 한 가지 색만 쓴다.
+     기본 순차 색인 파랑 대신 청록을 쓰는 이유는 지도 배경의 물빛과 겹치기 때문. */
+  --series: #1baf7a;
+  --series-soft: rgba(27, 175, 122, 0.14);
+  --shadow: 0 1px 3px rgba(11, 11, 11, 0.10), 0 6px 20px rgba(11, 11, 11, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --plane: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --hairline: #2c2c2a;
+    --baseline: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --edge: #4e4c47;
+    --edge-strong: #8e8c84;
+    --series: #199e70;
+    --series-soft: rgba(25, 158, 112, 0.22);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --plane: #0d0d0d;
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --hairline: #2c2c2a;
+  --baseline: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --edge: #4e4c47;
+  --edge-strong: #8e8c84;
+  --series: #199e70;
+  --series-soft: rgba(25, 158, 112, 0.22);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--plane);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ── 헤더 ───────────────────────────────────────────── */
+.app-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px 22px 14px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.header-main { flex: 1; min-width: 0; }
+
+.app-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.app-sub {
+  margin: 3px 0 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+.theme-toggle {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.theme-toggle:hover { background: var(--plane); }
+
+/* ── 레이아웃 ───────────────────────────────────────── */
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  min-height: 0;
+}
+
+.map-pane {
+  position: relative;
+  min-height: 0;
+  background: var(--plane);
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  background: var(--plane);
+}
+
+/* Leaflet 기본 링크 색이 본문과 어긋나지 않게 */
+.leaflet-container { font-family: inherit; }
+.leaflet-control-attribution {
+  background: rgba(252, 252, 251, 0.82) !important;
+  color: var(--text-muted) !important;
+  font-size: 10.5px;
+}
+:root[data-theme="dark"] .leaflet-control-attribution,
+:root:not([data-theme="light"]) .leaflet-control-attribution {
+  background: rgba(26, 26, 25, 0.82) !important;
+}
+.leaflet-control-attribution a { color: var(--text-secondary) !important; }
+
+/* ── 범례 ───────────────────────────────────────────── */
+.legend {
+  position: absolute;
+  left: 14px;
+  bottom: 18px;
+  z-index: 500;
+  padding: 11px 14px 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--series);
+  flex: none;
+}
+
+.legend-unit {
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.legend-level {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.legend-hint {
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ── 로딩 표시 ──────────────────────────────────────── */
+.map-status {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 550;
+  padding: 6px 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  pointer-events: none;
+}
+
+/* ── 지도 툴팁 ──────────────────────────────────────── */
+.map-tip {
+  position: absolute;
+  z-index: 600;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+.map-tip b {
+  display: block;
+  font-size: 14px;
+  font-weight: 640;
+}
+
+.map-tip span {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 사이드 패널 ────────────────────────────────────── */
+.side-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface-1);
+  border-left: 1px solid var(--hairline);
+}
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.stat { display: flex; flex-direction: column; }
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ── 연령대 필터 ────────────────────────────────────── */
+.age-filter {
+  padding: 12px 18px 11px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.age-label {
+  margin-bottom: 7px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.age-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.chip:hover { background: var(--plane); }
+
+.chip.is-on {
+  border-color: var(--series);
+  background: var(--series);
+  color: #fff;
+  font-weight: 560;
+}
+
+.rank-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 13px 18px 9px;
+}
+
+.back-btn {
+  flex-basis: 100%;
+  margin-bottom: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--series);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.back-btn:hover { text-decoration: underline; }
+
+.rank-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 640;
+}
+
+.rank-count {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.rank-list {
+  flex: 1;
+  margin: 0;
+  padding: 0 10px 6px;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.rank-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 8px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.rank-item:hover { background: var(--plane); }
+
+.rank-item.is-active { background: var(--series-soft); }
+
+.rank-name {
+  font-size: 13.5px;
+  font-weight: 560;
+}
+
+.rank-value {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-bar {
+  grid-column: 1 / -1;
+  height: 5px;
+  border-radius: 0 3px 3px 0;
+  background: var(--series);
+  min-width: 3px;
+}
+
+.rank-meta {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 각주 ───────────────────────────────────────────── */
+.app-footer {
+  padding: 11px 18px 14px;
+  border-top: 1px solid var(--hairline);
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.app-footer p { margin: 0 0 3px; }
+.app-footer strong { color: var(--text-secondary); font-weight: 600; }
+.footnote { margin-top: 6px; line-height: 1.45; }
+
+/* ── 링크 복사 버튼 (밝기 버튼 왼쪽) ──────────────────── */
+.app-header { position: relative; }
+
+/* 스크립트가 헤더 끝에 붙이므로, 밝기 버튼을 뒤로 밀어 🔗 ◐ 순서로 놓는다 */
+.theme-toggle { order: 1; }
+
+.share-link-btn {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.share-link-btn:hover { background: var(--plane); }
+.share-link-btn:active { transform: scale(0.94); }
+
+.share-link-toast {
+  position: absolute;
+  right: 20px;
+  top: 56px;
+  z-index: 20;
+  margin: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: var(--surface-1);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── 사이트 고지 (다른 지도 앱과 같은 형식) ──────────── */
+.site-notice {
+  flex: none;
+  padding: 11px 20px 13px;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ── 좁은 화면 ──────────────────────────────────────── */
+@media (max-width: 860px) {
+  body { font-size: 14.5px; }
+
+  .layout {
+    grid-template-columns: 1fr;
+    /* 지도는 화면의 절반쯤, 나머지는 목록. 둘 다 따로 스크롤한다. */
+    grid-template-rows: minmax(220px, 45vh) minmax(0, 1fr);
+  }
+
+  .app-header { padding: 12px 14px 10px; }
+  .app-title { font-size: 17px; }
+  .app-sub { font-size: 12.5px; }
+
+  /* 좁은 화면에서는 패널 전체가 한 덩어리로 스크롤한다.
+     목록만 따로 스크롤시키면 보이는 줄이 한두 개뿐이라 답답하다. */
+  .side-pane {
+    border-left: none;
+    border-top: 1px solid var(--hairline);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rank-list {
+    flex: none;
+    overflow: visible;
+    max-height: none;
+  }
+  .leaflet-control-attribution { font-size: 9px; }
+
+  .stat-strip { padding: 11px 14px 9px; }
+  .stat-value { font-size: 19px; }
+
+  /* 세로 공간을 아끼려고 연령 칩을 한 줄로 두고 옆으로 밀어 본다.
+     오른쪽 끝을 흐리게 해서 더 있다는 걸 알린다. */
+  .age-filter {
+    position: relative;
+    padding: 10px 0 10px 14px;
+  }
+  .age-filter::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 10px;
+    width: 30px;
+    height: 34px;
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--surface-1));
+  }
+  .age-label { padding-right: 14px; }
+  .age-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 2px 34px 4px 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .age-chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; padding: 7px 13px; font-size: 13px; }
+
+  .rank-head { padding: 11px 14px 7px; }
+  .rank-list { padding: 0 8px 6px; }
+  .rank-item { padding: 9px 8px 10px; }
+
+  .legend {
+    left: 10px;
+    bottom: 12px;
+    padding: 8px 11px 7px;
+  }
+  .legend-unit { font-size: 13px; }
+  .legend-level { font-size: 11.5px; }
+  .legend-hint { display: none; }
+
+  .map-tip {
+    max-width: calc(100vw - 32px);
+    white-space: normal;
+  }
+
+  .app-footer { padding: 10px 14px 12px; }
+  .site-notice { padding: 10px 14px 12px; font-size: 0.68rem; }
+}
+
+/* 손가락으로 쓰는 화면: 누르는 곳을 넉넉하게 */
+@media (hover: none) {
+  .rank-item { min-height: 46px; }
+  .chip { min-height: 36px; display: inline-flex; align-items: center; }
+  .back-btn { padding: 4px 0; min-height: 32px; }
+  .theme-toggle { width: 40px; height: 40px; }
+}
+
+/* 아주 좁은 화면에서는 부제를 접는다 */
+@media (max-width: 520px) {
+  .app-sub { display: none; }
+  .layout { grid-template-rows: minmax(200px, 42vh) minmax(0, 1fr); }
+}
