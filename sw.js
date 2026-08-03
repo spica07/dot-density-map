@@ -11,7 +11,7 @@
  *
  * 콘텐츠를 크게 바꾸면 CACHE 버전 숫자를 올려서 캐시를 비운다.
  */
-const CACHE = 'dot-density-map-cache-v1';
+const CACHE = 'dot-density-map-cache-v2';
 
 // 첫 진입에 필요한 핵심 자원 — 여기까지만 있으면 지도가 뜬다
 const CORE_ASSETS = [

@@ -410,13 +410,13 @@ body {
 
 .share-link-btn {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 7px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: 12px;
   line-height: 1;
   cursor: pointer;
 }
