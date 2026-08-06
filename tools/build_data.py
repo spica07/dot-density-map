@@ -22,7 +22,12 @@ import json
 import math
 import pathlib
 import re
+import sys
 from collections import defaultdict
+
+# 진행 로그에 —(em dash)·… 같은 문자가 섞여 있어, 윈도우에서 출력을 파이프로 넘기면
+# 콘솔 기본 인코딩(cp949)으로 떨어지며 UnicodeEncodeError 로 빌드가 죽는다.
+sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW = ROOT / "tools" / "raw"

@@ -6,12 +6,12 @@
  *   - 캐시에 없으면 네트워크로 받아 캐시에 담음
  *   - 오프라인이면 캐시로 응답, 페이지 이동이면 index.html 로 폴백
  *
- * 읍면동 데이터(assets/js/dong/*.js)는 미리 받지 않는다. 17개 시도치를 다
+ * 읍면동 데이터(assets/js/dong/*.js)는 미리 받지 않는다. 시도 전체를 다
  * 담으면 3MB가 넘어 첫 설치가 느려진다. 한 번 본 시도는 자동으로 캐시에 남는다.
  *
  * 콘텐츠를 크게 바꾸면 CACHE 버전 숫자를 올려서 캐시를 비운다.
  */
-const CACHE = 'dot-density-map-cache-v2';
+const CACHE = 'dot-density-map-cache-v3';
 
 // 첫 진입에 필요한 핵심 자원 — 여기까지만 있으면 지도가 뜬다
 const CORE_ASSETS = [
