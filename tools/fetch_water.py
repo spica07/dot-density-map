@@ -15,9 +15,14 @@ from __future__ import annotations
 
 import json
 import pathlib
+import sys
 import time
 import urllib.error
 import urllib.request
+
+# 진행 로그에 —(em dash) 같은 문자가 섞여 있어, 윈도우에서 출력을 파이프로 넘기면
+# 콘솔 기본 인코딩(cp949)으로 떨어지며 UnicodeEncodeError 로 재시도 루프가 죽는다.
+sys.stdout.reconfigure(encoding="utf-8")
 
 RAW = pathlib.Path(__file__).resolve().parent / "raw"
 ENDPOINT = "https://overpass-api.de/api/interpreter"
