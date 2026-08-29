@@ -1,3 +1,7 @@
 ﻿tools/raw/
 __pycache__/
 *.pyc
+.impeccable/
+docs/
+tools/
+.claude/
